@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tenant {
+  id        String         @id @default(cuid())
+  name      String         @db.VarChar(255)
+  slug      String         @unique @db.VarChar(100)
+  config    Json?
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  sessions  AgentSession[]
+
+  @@map("tenants")
+}
+
+model AgentSession {
+  id        String          @id @default(cuid())
+  tenantId  String          @map("tenant_id")
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  title     String?         @db.VarChar(255)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+  messages  AgentMessage[]
+  toolCalls AgentToolCall[]
+
+  @@index([tenantId, createdAt])
+  @@map("agent_sessions")
+}
+
+enum AgentToolCallStatus {
+  started
+  completed
+  failed
+
+  @@map("agent_tool_call_status")
+}
+
+model AgentToolCall {
+  id         String              @id @default(cuid())
+  sessionId  String              @map("session_id")
+  session    AgentSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  toolName   String              @map("tool_name") @db.VarChar(100)
+  inputJson  Json                @map("input_json")
+  outputJson Json?               @map("output_json")
+  status     AgentToolCallStatus
+  durationMs Int                 @default(0) @map("duration_ms")
+  readOnly   Boolean             @map("read_only")
+  createdAt  DateTime            @default(now()) @map("created_at")
+
+  @@index([sessionId, createdAt])
+  @@map("agent_tool_calls")
+}
+
+enum AgentMessageRole {
+  user
+  assistant
+  system
+
+  @@map("agent_message_role")
+}
+
+model AgentMessage {
+  id        String           @id @default(cuid())
+  sessionId String           @map("session_id")
+  session   AgentSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      AgentMessageRole
+  content   String
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  @@index([sessionId, createdAt])
+  @@map("agent_messages")
+}
