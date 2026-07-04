@@ -9,6 +9,7 @@ export {
 export {
   documentDraftSchema,
   validateMerge,
+  MissingFieldsError,
   type DocumentDraft,
   type MergeValidation,
 } from "./merge.js";
@@ -18,3 +19,5 @@ export {
   UnknownTemplateError,
   type PreviewResult,
 } from "./preview.js";
+
+export { compileToPdf, buildArgvArray } from "./compile.js";
