@@ -175,7 +175,7 @@ acwd/
     │   │       └── workflows/
     │   │           └── document-generation.ts  → Planned
     │   │
-    │   └── document-renderer/              → Planned: Typst templates + PDF compile
+    │   └── document-renderer/              → Typst templates, merge/preview (live); compile stub (unwired until worker)
     │       └── src/
     │           ├── templates/              → *.typ files (versioned, not LLM-authored)
     │           ├── merge.ts                → Validate DocumentDraft against template schema
@@ -615,7 +615,7 @@ Key behaviors:
 LLM produces structured merge data. **Typst templates** own layout and PDF output — the LLM never writes `.typ` source.
 
 ```typescript
-// packages/document-renderer — planned
+// packages/document-renderer — implemented (preview + compile stub)
 export type DocumentDraft = {
   templateId: string;
   accountName?: string;

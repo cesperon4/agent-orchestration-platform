@@ -21,6 +21,7 @@
     "@agent-platform/agent-core": "workspace:*",
     "@agent-platform/connector-acwd": "workspace:*",
     "@agent-platform/connector-sdk": "workspace:*",
+    "@agent-platform/document-renderer": "workspace:*",
     "@agent-platform/llm": "workspace:*",
     "@fastify/cors": "^11.0.1",
     "@fastify/helmet": "^13.0.1",

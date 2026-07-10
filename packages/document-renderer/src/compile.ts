@@ -47,7 +47,6 @@ export async function compileToPdf(draft: DocumentDraft): Promise<Buffer> {
 
   return new Promise((resolve, reject) => {
     const child = spawn(typstBin, argv);
-
     const chunks: Buffer[] = [];
 
     //Each time Typst sends more PDF bytes...

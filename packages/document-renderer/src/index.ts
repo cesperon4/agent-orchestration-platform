@@ -20,4 +20,6 @@ export {
   type PreviewResult,
 } from "./preview.js";
 
+export { getDocumentTools } from "./tools.js";
+
 export { compileToPdf, buildArgvArray } from "./compile.js";

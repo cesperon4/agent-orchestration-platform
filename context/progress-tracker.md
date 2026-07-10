@@ -2,17 +2,17 @@
 
 Update this file after every completed feature. Any AI agent reading this should immediately know what is done, what is in progress, and what is next.
 
-Reference docs: [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md)
+Reference docs: [project-overview.md](./project-overview.md)
 
 ---
 
 ## Current Status
 
-**Phase:** 2 — LLM + Tool Registry (Week 2, complete)
+**Phase:** 3 — Document Preview (Week 3, in progress)
 
-**Last completed:** Agent runner wired into `AgentService`; Ollama + Gemini adapters; tool registry with Zod→JSON Schema (`normalizeJsonSchema`); `AgentToolCall` audit logging; structured runner logging; `stepsUsed`/`toolCallsExecuted` on message API; tool errors fed back to LLM; Phase 2 milestone curl test
+**Last completed:** `ToolRegistry.registerTools()` (Challenge 1) — non-connector tools share the same registry + duplicate-name path via `registerFromConnectors` → `registerTools`; unit tests for direct registration and cross-path duplicates. Typst compile stub (Challenge 2) — `buildArgvArray`, `compileToPdf` (`TYPST_BIN`, spawn → stdout → Buffer), `MissingFieldsError`; exported from `index.ts`; 9 unit tests in `compile.test.ts`. Not wired to preview path or agent-api yet. Detailed plan in [phase-3-document-preview.md](./phase-3-document-preview.md).
 
-**Next:** Week 3 — `document-renderer` (Typst), `documents` table, `list_templates` + `preview_document` tools
+**Next:** Implement `getDocumentTools()` (`list_templates`, `preview_document`), wire `registry.registerTools(getDocumentTools())` in agent-api, add the `documents` Prisma table, then run the Phase 3 milestone prompt.
 
 ---
 
@@ -97,24 +97,36 @@ Reference docs: [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md)
 
 **Build**
 
-- [ ] 19 `packages/document-renderer` — Typst templates (`.typ`) + merge validation + Typst compile
+- [x] 19 `packages/document-renderer` — package scaffolded; `application-summary.typ` + `templates.ts` + `merge.ts` + `preview.ts` + `compile.ts` (`buildArgvArray`, `compileToPdf`, `MissingFieldsError`; not wired to preview or worker)
 - [ ] 20 `documents` Prisma table
 - [ ] 21 Tool — `list_templates`
-- [ ] 22 Tool — `preview_document` with `DocumentDraft` merge object
-- [ ] 23 Missing-field reporting in preview response
+- [ ] 22 Tool — `preview_document` with `DocumentDraft` merge object (core `preview()` logic done; not yet exposed as a registry tool)
+- [x] 23 Missing-field reporting in preview response — `preview()` returns `{ previewSummary, missingFields }`
 - [ ] 24 Milestone prompt: "Preview an application summary for account 00123456"
 - [ ] 25 _(optional)_ `POST /applications` in `fast-acwd-api` — **done in business API**; agent `create_application` tool still Week 4
 
+**Done so far (renderer + registry)**
+
+- [x] Template registry (`templates.ts`): `TEMPLATES`, `listTemplates()`, `getTemplate()`; `fields` as single source of truth for required-field rules
+- [x] `application-summary.typ` — developer-authored Typst layout with `sys.inputs` merge slots
+- [x] `documentDraftSchema` (Zod) + `DocumentDraft` type; `validateMerge(draft, template)` → `{ valid, missingFields }`
+- [x] `preview(draft)` → `{ templateId, previewSummary, missingFields }`; `UnknownTemplateError` for unknown templates
+- [x] `compile.ts` — `buildArgvArray(draft, template)` maps merge fields → Typst `--input` argv; `compileToPdf(draft)` validates then spawns `TYPST_BIN` (default `typst`), collects PDF bytes from stdout; `MissingFieldsError` when required fields missing
+- [x] `ToolRegistry.registerTools(tools)` — register non-connector `ToolDefinition[]`; `registerFromConnectors` delegates to it; duplicate-name guard in one place
+- [x] Unit tests: templates, merge, preview (13); compile argv mapping + validation guards (9); registry `registerTools` (3 new)
+
 **Concepts learned**
 
-- [ ] _(none yet)_
+- [x] Langflow **typed I/O** → Zod merge schemas on document tools (`DocumentDraft`)
+- [x] LLM produces structured merge data; Typst templates own layout (LLM never authors `.typ`)
+- [x] Merge-field validation and missing-field UX (`validateMerge` + `preview` missing-fields path)
+- [x] Why documents must be deterministic — Typst templates in repo, not LLM-authored `.typ`
+- [x] When an agent is warranted vs a plain deterministic function (LLM for fuzzy intent; code for validation/render)
 
 **Concepts to learn**
 
-- [ ] Langflow **typed I/O** → Zod merge schemas on document tools
-- [ ] LLM produces structured merge data; Typst templates own layout and PDF output
-- [ ] Merge-field validation and missing-field UX
-- [ ] Why documents must be deterministic — Typst templates in repo, not LLM-authored `.typ`
+- [~] Exposing non-connector tools through the registry without breaking the connector boundary — `registerTools()` done; `getDocumentTools()` + agent-api wiring still TODO
+- [~] Typst CLI compile flow (`--input` mapping, spawn → stdout → Buffer) — stub + argv mapping tested; real compile runs in Week 5 worker, not preview path
 
 ---
 
@@ -221,7 +233,7 @@ Senior-level ideas from the build plan — check off when you can explain each o
 - [x] Separate orchestration from business systems (connector boundary)
 - [x] Tools are capabilities, not raw API endpoints (semantic tool design)
 - [x] LLM reasons; backend enforces (Zod + policy + approval)
-- [ ] Documents are deterministic (Typst templates + compiler; LLM supplies merge data only)
+- [x] Documents are deterministic (Typst templates + compiler; LLM supplies merge data only) — templates + merge validation + preview + compile stub (`compileToPdf` unwired until Week 5 worker)
 - [x] Everything auditable (tool call log, replayable runs)
 - [ ] Sync chat, async heavy work (BullMQ worker)
 - [ ] Tenant config over custom code (reusable platform)
@@ -238,6 +250,9 @@ Senior-level ideas from the build plan — check off when you can explain each o
 - **Defer** — LangGraph, Temporal/Conductor, MCP as core platform (MCP optional Week 6).
 - **Read-only first** — write tools gated behind approval flow (Week 4).
 - **Documents** — Typst templates (`.typ`) + Typst compiler → PDF; LLM supplies merge data only. Templates live in `document-renderer`; the LLM never writes Typst source.
+- **Template metadata is the single source of truth** — `templates.ts` `fields` drive the merge schema, `validateMerge`, and (later) `list_templates`, so the `.typ`, validator, and tool never drift.
+- **Preview is read-only** — Week 3 `preview()` returns a merge summary + missing-fields list only; no stored PDF, no writes, no approval. Actual Typst compile is deferred to the Week 5 worker.
+- **Agent vs plain function** — the deterministic fetch→fill→render path could be a script; the agent is warranted for turning fuzzy natural-language intent into the right validated tool calls. LLM handles ambiguity; code owns validation and rendering.
 - **Observability v1** — Postgres audit tables + Pino; no PostHog in v1.
 
 ---
@@ -245,6 +260,10 @@ Senior-level ideas from the build plan — check off when you can explain each o
 ## Notes
 
 - `connector-acwd.getTools()` returns read-only semantic tools: `lookup_acwd_account`, `list_programs`, `get_program`, `list_program_statuses`.
+- `packages/document-renderer` public API (via `index.ts`): `TEMPLATES`, `listTemplates`, `getTemplate`, `documentDraftSchema`, `validateMerge`, `preview`, `compileToPdf`, `buildArgvArray`, `UnknownTemplateError`, `MissingFieldsError`, and types (`DocumentTemplate`, `TemplateField`, `DocumentDraft`, `MergeValidation`, `PreviewResult`). `summarizeMerge` stays private in `preview.ts`. `tools.ts` / `getDocumentTools()` not yet implemented.
+- `ToolRegistry.registerTools(tools)` registers non-connector tools alongside connector tools; duplicate names throw across both paths.
+- Document field keys must match across three places: `templates.ts` `fields[].key`, `documentDraftSchema` keys, and `sys.inputs.at(...)` names in `application-summary.typ`.
+- `document-renderer` is not an HTTP `Connector`; wire with `registry.registerTools(getDocumentTools())` in agent-api once `tools.ts` exists (Challenge 3).
 - `fast-acwd-api` applications module is live: `POST/GET /api/v1/applications` (create, list, get by id). Agent `create_application` tool is Week 4 (approval-gated).
 - `POST /api/v1/agent/sessions/:id/messages` returns `stepsUsed`, `toolCallsExecuted`, and the assistant message.
 - Runner appends assistant `toolCalls` and `tool` results to in-memory history within a turn; only final assistant text is persisted to `agent_messages` — full tool detail is in `agent_tool_calls`.

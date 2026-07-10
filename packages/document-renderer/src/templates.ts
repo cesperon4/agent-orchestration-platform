@@ -10,12 +10,20 @@ export type TemplateField = {
   required: boolean;
 };
 
-export type DocumentTemplate = {
+export type TemplateBase = {
   id: string;
   displayName: string;
   description: string;
+};
+
+export type DocumentTemplate = TemplateBase & {
   path: string; // absolute path to the .typ file
   fields: TemplateField[];
+};
+
+export type TemplateMetaData = TemplateBase & {
+  requiredFields: string[];
+  optionalFields: string[];
 };
 
 export const TEMPLATES: Record<string, DocumentTemplate> = {
@@ -40,6 +48,22 @@ export const TEMPLATES: Record<string, DocumentTemplate> = {
 
 export function listTemplates(): DocumentTemplate[] {
   return Object.values(TEMPLATES);
+}
+
+export function toTemplateMetadata(
+  template: DocumentTemplate,
+): TemplateMetaData {
+  return {
+    id: template.id,
+    displayName: template.displayName,
+    description: template.description,
+    requiredFields: template.fields
+      .filter((field) => field.required)
+      .map((f) => f.key),
+    optionalFields: template.fields
+      .filter((field) => !field.required)
+      .map((f) => f.key),
+  };
 }
 
 export function getTemplate(id: string): DocumentTemplate | undefined {

@@ -3,7 +3,11 @@ import type {
   ConnectorContext,
   ToolDefinition,
 } from "@agent-platform/connector-sdk";
-import type { JsonSchema, ToolParameters, ToolSchema } from "@agent-platform/llm";
+import type {
+  JsonSchema,
+  ToolParameters,
+  ToolSchema,
+} from "@agent-platform/llm";
 import { normalizeJsonSchema } from "@agent-platform/llm";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { z } from "zod";
@@ -39,12 +43,16 @@ export class ToolRegistry {
 
   registerFromConnectors(connectors: Connector[]) {
     for (const connector of connectors) {
-      for (const tool of connector.getTools()) {
-        if (this.tools.has(tool.name)) {
-          throw new Error(`Duplicate tool name: ${tool.name}`);
-        }
-        this.tools.set(tool.name, tool);
+      this.registerTools(connector.getTools());
+    }
+  }
+
+  registerTools(tools: ToolDefinition[]) {
+    for (const tool of tools) {
+      if (this.tools.has(tool.name)) {
+        throw new Error(`Duplicate tool name: ${tool.name}`);
       }
+      this.tools.set(tool.name, tool);
     }
   }
 
