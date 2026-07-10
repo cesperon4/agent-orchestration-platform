@@ -175,7 +175,7 @@ acwd/
     │   │       └── workflows/
     │   │           └── document-generation.ts  → Planned
     │   │
-    │   └── document-renderer/              → Planned: Typst templates + PDF compile
+    │   └── document-renderer/              → Typst templates, merge/preview (live); compile stub (unwired until worker)
     │       └── src/
     │           ├── templates/              → *.typ files (versioned, not LLM-authored)
     │           ├── merge.ts                → Validate DocumentDraft against template schema
@@ -419,17 +419,19 @@ Written by `PrismaToolAuditLogger` during `runAgentTurn`: `started` on tool star
 | started_at | timestamptz | |
 | completed_at | timestamptz | |
 
-### `documents` _(planned — Week 3+)_
+### `documents` _(Week 3 scaffold — rows written in Weeks 4–5)_
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | cuid | PK |
-| session_id | cuid | FK |
-| run_id | cuid | Nullable FK → agent_runs |
-| template_id | varchar(100) | |
-| storage_key | varchar(500) | Path or S3 key |
+| session_id | cuid | FK → agent_sessions |
+| run_id | cuid | Nullable; FK → agent_runs added Week 5 |
+| template_id | varchar(100) | e.g. `application-summary` |
+| storage_key | varchar(500) | Path or S3 key; null if failed / no PDF yet |
 | status | enum | preview / generated / failed |
 | created_at | timestamptz | |
+
+Prisma: `Document` + `DocumentStatus` in `apps/agent-api/prisma/schema.prisma`. Week 3 `preview_document` does not insert rows (ephemeral summary only).
 
 ---
 
@@ -615,7 +617,7 @@ Key behaviors:
 LLM produces structured merge data. **Typst templates** own layout and PDF output — the LLM never writes `.typ` source.
 
 ```typescript
-// packages/document-renderer — planned
+// packages/document-renderer — implemented (preview + compile stub)
 export type DocumentDraft = {
   templateId: string;
   accountName?: string;

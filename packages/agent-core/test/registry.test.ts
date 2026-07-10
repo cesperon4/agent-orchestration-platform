@@ -25,6 +25,25 @@ describe("ToolRegistry (unit)", () => {
     ]);
   });
 
+  it("registers tools from list of Tool Definition into a flat map", () => {
+    const registery = new ToolRegistry();
+    registery.registerTools([
+      createTestTool({
+        name: "lookup_acwd_account",
+        handler: vi.fn(),
+      }),
+      createTestTool({
+        name: "list_programs",
+        handler: vi.fn(),
+      }),
+    ]);
+
+    expect(registery.listToolSchemas().map((tool) => tool.name)).toEqual([
+      "lookup_acwd_account",
+      "list_programs",
+    ]);
+  });
+
   it("throws when two connectors expose the same tool name", () => {
     const registry = new ToolRegistry();
     const duplicate = createTestTool({
@@ -37,6 +56,25 @@ describe("ToolRegistry (unit)", () => {
     expect(() =>
       registry.registerFromConnectors([createTestConnector([duplicate])]),
     ).toThrow("Duplicate tool name: list_programs");
+  });
+
+  it("throws when two tools expost the same tool name", () => {
+    const registry = new ToolRegistry();
+
+    const duplicate = createTestTool({
+      name: "list_programs",
+      handler: vi.fn(),
+    });
+
+    registry.registerTools([duplicate]);
+
+    expect(() => {
+      registry.registerFromConnectors([
+        createTestConnector([
+          createTestTool({ name: "list_programs", handler: vi.fn() }),
+        ]),
+      ]);
+    }).toThrow("Duplicate tool name: list_programs");
   });
 
   it("converts Zod input schemas to LLM tool parameters", () => {

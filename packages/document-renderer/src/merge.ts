@@ -17,6 +17,13 @@ export type MergeValidation = {
   missingFields: string[];
 };
 
+export class MissingFieldsError extends Error {
+  constructor(readonly missingFields: string[]) {
+    super(`Missing required fields: ${missingFields.join(", ")}`);
+    this.name = "MissingFieldsError";
+  }
+}
+
 /*
 For this template, does this draft have every required field filled?
 */

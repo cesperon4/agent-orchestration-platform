@@ -38,8 +38,23 @@ function toGeminiTools(tools?: ToolSchema[]) {
   ];
 }
 
+/**
+ * Gemini's FunctionResponse.response must be a JSON object (protobuf Struct).
+ * Tool handlers may return arrays or primitives — wrap those so the API accepts them.
+ */
 function parseToolResult(content: string): Record<string, unknown> {
-  return JSON.parse(content) as Record<string, unknown>;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return { result: content };
+  }
+
+  if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+    return parsed as Record<string, unknown>;
+  }
+
+  return { result: parsed };
 }
 
 function toGeminiMessage(message: ChatMessage): GeminiContent | null {
