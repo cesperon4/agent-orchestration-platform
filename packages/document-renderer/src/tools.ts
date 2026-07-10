@@ -13,6 +13,8 @@ import { z } from "zod";
 export const listTemplatesInputSchema = z.object({});
 export type ListTemplatesInput = z.infer<typeof listTemplatesInputSchema>;
 
+type ListTemplatesResponse = { templates: TemplateMetaData[] };
+
 export function getDocumentTools(): ToolDefinition[] {
   return [
     {
@@ -27,8 +29,8 @@ export function getDocumentTools(): ToolDefinition[] {
       handler: async (
         _input?: ListTemplatesInput,
         _ctx?: ConnectorContext,
-      ): Promise<TemplateMetaData[]> => {
-        return listTemplates().map(toTemplateMetadata);
+      ): Promise<ListTemplatesResponse> => {
+        return { templates: listTemplates().map(toTemplateMetadata) };
       },
     },
 

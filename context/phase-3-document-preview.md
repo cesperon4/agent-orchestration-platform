@@ -17,7 +17,7 @@ The agent gathers account + program data with the Week 2 read tools, then calls 
 
 **No PDF is stored, no business data is mutated, no approval is needed.** Preview is read-only. This keeps us aligned with the "read-only first, approved writes second" principle. Actual Typst-to-PDF compilation is optional in Week 3 and moves to the async worker in Week 5.
 
-**Milestone:** the prompt _"Preview an application summary for account 00123456"_ makes the agent look up the account, call `preview_document`, and report the merge summary plus any missing required fields — all logged in `agent_tool_calls`.
+**Milestone:** with a real ACWD account (e.g. _"Preview an application summary for account 40149632 in 94536"_ — `00123456` in older docs is a placeholder), the agent looks up the account, calls `list_templates` / `preview_document`, and reports the merge summary plus any missing required fields — all logged in `agent_tool_calls`.
 
 ---
 
@@ -27,23 +27,23 @@ Check each box when you can explain the concept in your own words. These are the
 
 ### Core concepts (from progress-tracker Phase 3)
 
-- [ ] **Langflow typed I/O → Zod merge schemas on document tools.** A tool's input schema (`DocumentDraft`) is a typed contract. The LLM fills it; the renderer owns the output. Same component-with-typed-ports idea as Week 2 tools, now applied to documents.
-- [ ] **LLM produces structured merge data; Typst templates own layout and PDF.** The model never writes `.typ` source or free-form document text. It only supplies field values. Layout is developer-authored and versioned.
-- [ ] **Merge-field validation and missing-field UX.** Validate the draft against the template's `requiredFields`. When fields are missing, return them so the LLM can ask the user follow-up questions — don't throw.
-- [ ] **Why documents must be deterministic.** Given the same merge data + template, the output is identical every time. This is why Typst templates live in the repo, not in the LLM's response.
+- [x] **Langflow typed I/O → Zod merge schemas on document tools.** A tool's input schema (`DocumentDraft`) is a typed contract. The LLM fills it; the renderer owns the output. Same component-with-typed-ports idea as Week 2 tools, now applied to documents.
+- [x] **LLM produces structured merge data; Typst templates own layout and PDF.** The model never writes `.typ` source or free-form document text. It only supplies field values. Layout is developer-authored and versioned.
+- [x] **Merge-field validation and missing-field UX.** Validate the draft against the template's `requiredFields`. When fields are missing, return them so the LLM can ask the user follow-up questions — don't throw.
+- [x] **Why documents must be deterministic.** Given the same merge data + template, the output is identical every time. This is why Typst templates live in the repo, not in the LLM's response.
 
 ### Supporting skills you will practice
 
 - [x] Scaffolding a new pnpm workspace package (`packages/document-renderer`) that mirrors the existing package conventions (ESM, `NodeNext`, `dist` build, `workspace:*` deps).
-- [x] Registering non-connector tools into the `ToolRegistry` without violating the connector boundary — `registerTools()` implemented in `agent-core`; `getDocumentTools()` + agent-api wiring still TODO.
-- [ ] Adding a Prisma model (`documents`), creating a migration, and regenerating the client.
-- [ ] Designing a tool that returns a rich structured result (`{ previewSummary, missingFields }`) rather than a boolean, so the agent can reason about the gaps.
-- [ ] Reading a Typst template's required fields from a single source of truth so the schema, the validator, and the template never drift.
+- [x] Registering non-connector tools into the `ToolRegistry` without violating the connector boundary — `registerTools()` + `getDocumentTools()` wired in agent-api.
+- [x] Adding a Prisma model (`documents`), creating a migration, and regenerating the client.
+- [x] Designing a tool that returns a rich structured result (`{ previewSummary, missingFields }`) rather than a boolean, so the agent can reason about the gaps.
+- [x] Reading a Typst template's required fields from a single source of truth so the schema, the validator, and the template never drift.
 
 ### Concept-map update (mirror into progress-tracker when done)
 
-- [ ] `Typed I/O` row: confirm it clicks again with document tools.
-- [ ] `Documents are deterministic` design principle: flip to `[x]` in the Design Principles Checklist.
+- [x] `Typed I/O` row: confirm it clicks again with document tools.
+- [x] `Documents are deterministic` design principle: flip to `[x]` in the Design Principles Checklist.
 
 ---
 
@@ -207,7 +207,7 @@ Add the back-relation `documents Document[]` to `AgentSession`, then create the 
 With `fast-acwd-api` on :3000 and the agent API on :3002, seeded tenant (`pnpm db:seed`):
 
 1. `POST /api/v1/agent/sessions` → get a session id.
-2. `POST /api/v1/agent/sessions/:id/messages` with _"Preview an application summary for account 00123456 in 94536"_.
+2. `POST /api/v1/agent/sessions/:id/messages` with a real account, e.g. _"Preview an application summary for account 40149632 in 94536"_ (`00123456` is a doc placeholder and will 404).
 3. Confirm the agent: calls `lookup_acwd_account`, then `list_templates` (or already knows the id), then `preview_document`; and that the assistant message reports the summary + any missing fields.
 4. Confirm `agent_tool_calls` has rows for each tool with `read_only = true`, `status = completed`, and sensible `duration_ms`.
 
@@ -240,9 +240,12 @@ packages/document-renderer/src/compile.ts   → compileToPdf + buildArgvArray �
 packages/document-renderer/src/merge.ts    → MissingFieldsError ✓
 packages/document-renderer/src/index.ts     → export compile helpers ✓
 packages/document-renderer/test/compile.test.ts ✓
-apps/agent-api/package.json                  → dep on document-renderer (TODO)
-apps/agent-api/src/modules/agent/index.ts    → registry.registerTools(getDocumentTools()) (TODO)
-apps/agent-api/prisma/schema.prisma          → Document model + DocumentStatus enum + AgentSession relation (TODO)
+apps/agent-api/package.json                  → dep on document-renderer ✓
+apps/agent-api/src/modules/agent/index.ts    → registry.registerTools(getDocumentTools()) ✓
+apps/agent-api/prisma/schema.prisma          → Document model + DocumentStatus enum + AgentSession relation ✓
+apps/agent-api/prisma/migrations/            → init migration includes documents ✓
+packages/document-renderer/src/tools.ts      → getDocumentTools(); list_templates returns { templates } ✓
+packages/llm/src/gemini.ts                   → wrap non-object tool results for functionResponse ✓
 apps/agent-api/.env(.example)                → TYPST_BIN optional (compile reads process.env.TYPST_BIN ?? "typst")
 ```
 
@@ -264,15 +267,15 @@ Pulled from `architecture.md` — do not violate these while building Phase 3:
 
 ## Definition of Done
 
-- [x] `packages/document-renderer` builds and its unit tests pass (`validateMerge`, `preview`, `compile` argv + validation guards).
+- [x] `packages/document-renderer` builds and its unit tests pass (`validateMerge`, `preview`, `compile` argv + validation guards, `tools`).
 - [x] `ToolRegistry.registerTools()` implemented; duplicate-name guard shared with `registerFromConnectors`.
-- [ ] `list_templates` and `preview_document` appear in `registry.listToolSchemas()` and pass the Gemini-safe `normalizeJsonSchema` compile without error.
-- [ ] `Document` model migrated; Prisma client regenerated; app boots.
-- [ ] Milestone prompt returns a preview summary + missing-fields list, with matching read-only audit rows.
-- [x] `progress-tracker.md` updated: Phase 3 progress recorded.
+- [x] `list_templates` and `preview_document` appear in `registry.listToolSchemas()` and pass the Gemini-safe `normalizeJsonSchema` compile without error.
+- [x] `Document` model migrated; Prisma client regenerated; app boots.
+- [x] Milestone prompt returns a preview summary + missing-fields list, with matching read-only audit rows.
+- [x] `progress-tracker.md` updated: Phase 3 complete; Next → Phase 4.
 
 ## Status (as of latest work)
 
-**Done:** Steps 1–5 — package scaffold, template registry + `application-summary.typ`, `DocumentDraft` + `validateMerge`, `preview()` + `UnknownTemplateError`, `compile.ts` stub (`buildArgvArray`, `compileToPdf`, `MissingFieldsError`, unit tests). Challenge 1 — `ToolRegistry.registerTools()` + registry tests.
+**Done:** Steps 1–9 — package scaffold through milestone verification. Document tools wired in agent-api; `documents` table scaffolded (no preview writes); Gemini tool-result Struct wrap; `list_templates` returns `{ templates: [...] }`.
 
-**Remaining:** Step 6 (`getDocumentTools()` → `list_templates` + `preview_document`), Step 7 (wire into agent-api), Step 8 (`documents` Prisma model), Step 9 (milestone verification).
+**Remaining for Phase 3:** none. Proceed to Phase 4 (approval + write tools).

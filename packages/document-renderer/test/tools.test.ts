@@ -32,12 +32,16 @@ describe("list_templates handler", () => {
     );
     expect(listTemplatesTool).toBeDefined();
 
-    const templates = (await listTemplatesTool!.handler(
+    const result = (await listTemplatesTool!.handler(
       {},
       mockCtx,
-    )) as TemplateMetaData[];
+    )) as { templates: TemplateMetaData[] };
 
-    const applicationSummaryTemplate = templates.find(
+    expect(result).toEqual(
+      expect.objectContaining({ templates: expect.any(Array) }),
+    );
+
+    const applicationSummaryTemplate = result.templates.find(
       (template) => template.id === "application-summary",
     );
     expect(applicationSummaryTemplate).toBeDefined();
@@ -53,8 +57,10 @@ describe("list_templates handler", () => {
   it("does not expose internal path", async () => {
     const mockCtx = { tenantId: "t1", tenantSlug: "test" };
     const tool = getDocumentTools().find((t) => t.name === "list_templates")!;
-    const templates = (await tool.handler({}, mockCtx)) as TemplateMetaData[];
-    expect(templates.every((t) => !("path" in t))).toBe(true);
+    const result = (await tool.handler({}, mockCtx)) as {
+      templates: TemplateMetaData[];
+    };
+    expect(result.templates.every((t) => !("path" in t))).toBe(true);
   });
 
   it("returns a summary when the draft is complete", async () => {
